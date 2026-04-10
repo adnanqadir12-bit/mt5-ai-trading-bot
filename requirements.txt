@@ -1,41 +1,50 @@
-# ─────────────────────────────────────────────────────────────────
-# MT5 AI Trading Bot — Python Dependencies
-# Install: pip install -r requirements.txt
-# Python: 3.10+  (3.11 recommended)
-# ─────────────────────────────────────────────────────────────────
+# ═══════════════════════════════════════════════════════════════════
+#  Exness AI Trading Bot — Python Dependencies (Mac-Native)
+#  Install: pip install -r requirements.txt
+#  Python : 3.10 or 3.11 recommended
+#  Works  : macOS (Apple Silicon M1/M2/M3 and Intel)
+# ═══════════════════════════════════════════════════════════════════
 
-# ── MetaTrader 5 ─────────────────────────────────────────────────
-MetaTrader5>=5.0.45          # Windows only; not needed for backtesting
+# ── Exness connection (Mac-native, no MT5 needed) ────────────────
+metaapi_cloud_sdk>=27.0.0     # Connects Mac → MetaAPI Cloud → Exness MT5
 
-# ── Deep Learning ─────────────────────────────────────────────────
-torch>=2.2.0                 # PyTorch (LSTM + Transformer models)
-# For CUDA: install torch with CUDA support from pytorch.org
+# ── Market data (free, no API key needed) ────────────────────────
+yfinance>=0.2.37              # Gold + all forex pairs, completely free
 
-# ── Gradient Boosting ─────────────────────────────────────────────
-lightgbm>=4.3.0
-xgboost>=2.0.3               # Optional alternative to LightGBM
-catboost>=1.2.3              # Optional alternative
+# ── Deep Learning ────────────────────────────────────────────────
+torch>=2.2.0                  # PyTorch — LSTM + Transformer models
+# Apple Silicon GPU support is automatic via MPS backend in PyTorch 2.x
 
-# ── Scikit-learn / ML utilities ───────────────────────────────────
+# ── Gradient Boosting ────────────────────────────────────────────
+lightgbm>=4.3.0               # Primary GBM model
+xgboost>=2.0.3                # Optional alternative
+# catboost>=1.2.3             # Optional alternative (large install)
+
+# ── Machine Learning utilities ───────────────────────────────────
 scikit-learn>=1.4.0
 scipy>=1.12.0
 
-# ── Data Processing ───────────────────────────────────────────────
+# ── Data Processing ──────────────────────────────────────────────
 numpy>=1.26.0
 pandas>=2.2.0
-pyarrow>=15.0.0              # Parquet caching
+pyarrow>=15.0.0               # Parquet caching for fast data reload
 
-# ── Explainability ────────────────────────────────────────────────
-shap>=0.45.0                 # SHAP feature importance
+# ── Explainability ───────────────────────────────────────────────
+shap>=0.45.0                  # Feature importance via SHAP values
 
-# ── Configuration ─────────────────────────────────────────────────
+# ── Configuration & environment ──────────────────────────────────
 pyyaml>=6.0.1
-python-dotenv>=1.0.0
+python-dotenv>=1.0.0          # Loads .env file automatically
 
-# ── Utilities ─────────────────────────────────────────────────────
+# ── HTTP (used by some data providers) ───────────────────────────
+requests>=2.31.0
+
+# ── Async support (required by MetaAPI SDK) ──────────────────────
+asyncio-throttle>=1.0.2
+
+# ── Utilities ────────────────────────────────────────────────────
 tqdm>=4.66.0
 joblib>=1.3.0
 
-# ── Optional: statistics / hidden Markov model ────────────────────
-# hmmlearn>=0.3.0            # For HMM regime detection
-# arch>=6.3.0                # For GARCH volatility models
+# ── Optional premium data source ─────────────────────────────────
+# twelvedata>=1.3.0           # Uncomment if you want Twelve Data

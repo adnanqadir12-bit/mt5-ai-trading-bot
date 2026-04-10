@@ -66,7 +66,7 @@ def load_config(path: Optional[Path] = None) -> Config:
             local_data = yaml.safe_load(f) or {}
         data = _deep_merge(data, local_data)
 
-    # Override MT5 credentials from environment variables (keep secrets out of YAML)
+    # ── MT5 credentials (Windows / legacy) ───────────────────────────────────
     mt5_section = data.setdefault("mt5", {})
     if os.getenv("MT5_LOGIN"):
         mt5_section["login"] = int(os.environ["MT5_LOGIN"])
@@ -76,5 +76,19 @@ def load_config(path: Optional[Path] = None) -> Config:
         mt5_section["server"] = os.environ["MT5_SERVER"]
     if os.getenv("MT5_PATH"):
         mt5_section["path"] = os.environ["MT5_PATH"]
+
+    # ── OANDA credentials (Mac-native) ────────────────────────────────────────
+    oanda_section = data.setdefault("oanda", {})
+    if os.getenv("OANDA_API_KEY"):
+        oanda_section["api_key"] = os.environ["OANDA_API_KEY"]
+    if os.getenv("OANDA_ACCOUNT_ID"):
+        oanda_section["account_id"] = os.environ["OANDA_ACCOUNT_ID"]
+    if os.getenv("OANDA_ENVIRONMENT"):
+        oanda_section["environment"] = os.environ["OANDA_ENVIRONMENT"]
+
+    # ── Twelve Data (optional premium data source) ────────────────────────────
+    dp = data.setdefault("data_provider", {})
+    if os.getenv("TWELVE_DATA_KEY"):
+        dp["twelve_data_key"] = os.environ["TWELVE_DATA_KEY"]
 
     return Config(data)
