@@ -1,0 +1,233 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+#  MT5 AI Trading Bot — Master Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ─── MetaTrader 5 Connection ─────────────────────────────────────────────────
+mt5:
+  login: 0                        # Your MT5 account number
+  password: ""                    # Your MT5 password
+  server: "MetaQuotes-Demo"       # Broker server name
+  path: ""                        # Optional: full path to terminal64.exe
+  timeout: 60000                  # Connection timeout (ms)
+
+# ─── Trading Universe ────────────────────────────────────────────────────────
+symbols:
+  primary:
+    - XAUUSD                      # Gold — main focus
+  forex:
+    - EURUSD
+    - GBPUSD
+    - USDJPY
+    - AUDUSD
+    - USDCAD
+    - USDCHF
+    - NZDUSD
+    - EURJPY
+    - GBPJPY
+
+# ─── Timeframes ──────────────────────────────────────────────────────────────
+timeframes:
+  primary: M15                    # Main execution TF
+  context:
+    - H1
+    - H4
+    - D1
+  feature_tfs:                    # Used for multi-TF features
+    - M5
+    - M15
+    - H1
+    - H4
+
+# ─── Data ─────────────────────────────────────────────────────────────────────
+data:
+  historical_bars: 5000           # Bars to fetch for training
+  live_bars: 500                  # Recent bars kept in memory
+  train_ratio: 0.70
+  val_ratio:   0.15
+  test_ratio:  0.15
+  cache_dir: "data/cache"
+  sequence_length: 60             # Lookback window for LSTM/Transformer
+
+# ─── Feature Engineering ─────────────────────────────────────────────────────
+features:
+  # Technical indicators
+  indicators:
+    rsi_periods: [7, 14, 21]
+    ema_periods: [8, 21, 50, 100, 200]
+    sma_periods: [20, 50, 200]
+    bb_period: 20
+    bb_std: 2
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    atr_period: 14
+    adx_period: 14
+    stoch_k: 14
+    stoch_d: 3
+    cci_period: 20
+    williams_r_period: 14
+    mfi_period: 14
+    obv: true
+    vwap: true
+  # Price action features
+  price_action:
+    candle_patterns: true
+    support_resistance: true
+    pivot_points: true
+    swing_highs_lows: true
+    orderblocks: true
+  # Volatility
+  volatility:
+    atr_normalized: true
+    bollinger_width: true
+    historical_vol_periods: [10, 20, 30]
+    garch: false                  # Requires arch library
+  # Market regime
+  regime:
+    hmm_states: 3                 # Hidden Markov Model regimes
+    fractal_dimension: true
+    hurst_exponent: true
+  # Cross-asset
+  cross_asset:
+    enabled: true
+    dxy_correlation: true         # USD index correlation
+    correlation_window: 20
+
+# ─── Model Architecture ──────────────────────────────────────────────────────
+models:
+  # LSTM
+  lstm:
+    layers: [256, 128, 64]
+    dropout: 0.3
+    recurrent_dropout: 0.2
+    bidirectional: true
+    attention: true
+    batch_size: 64
+    epochs: 200
+    learning_rate: 0.001
+    lr_schedule: cosine            # cosine | step | plateau
+    early_stopping_patience: 20
+    gradient_clip: 1.0
+
+  # Temporal Fusion Transformer
+  transformer:
+    d_model: 128
+    n_heads: 8
+    n_encoder_layers: 4
+    n_decoder_layers: 2
+    d_ff: 512
+    dropout: 0.1
+    batch_size: 32
+    epochs: 150
+    learning_rate: 0.0005
+    warmup_steps: 1000
+    early_stopping_patience: 20
+
+  # Gradient Boosting (XGBoost / LightGBM)
+  gbm:
+    library: lightgbm             # xgboost | lightgbm | catboost
+    n_estimators: 1000
+    max_depth: 6
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    early_stopping_rounds: 50
+    num_leaves: 63
+
+  # Ensemble meta-learner
+  ensemble:
+    method: stacking              # stacking | voting | blending
+    meta_learner: ridge           # ridge | logistic | lightgbm
+    weights:                      # Used only if method=voting
+      lstm: 0.40
+      transformer: 0.35
+      gbm: 0.25
+
+  # Prediction target
+  prediction:
+    horizon: 3                    # Bars ahead to predict
+    type: direction               # direction | return | both
+    threshold: 0.0003             # Min move to classify as signal (0.03%)
+
+# ─── Backtesting ─────────────────────────────────────────────────────────────
+backtesting:
+  initial_balance: 10000.0
+  commission_pct: 0.0002          # 0.02% round-turn
+  slippage_pips: 1.0
+  spread_pips: 2.0
+  walk_forward:
+    enabled: true
+    train_periods: 252            # Trading days
+    test_periods: 63
+    step_periods: 21
+  monte_carlo:
+    enabled: true
+    simulations: 1000
+    confidence_level: 0.95
+
+# ─── Risk Management ─────────────────────────────────────────────────────────
+risk:
+  max_risk_per_trade: 0.01        # 1% account risk per trade
+  max_open_positions: 5
+  max_daily_drawdown: 0.05        # 5% daily DD limit (pause trading)
+  max_total_drawdown: 0.15        # 15% total DD (halt trading)
+  position_sizing: kelly          # fixed | kelly | volatility_target
+  kelly_fraction: 0.25            # Fractional Kelly for safety
+  volatility_target: 0.10         # 10% annualized vol target
+  correlation_filter: true        # Avoid correlated positions
+  correlation_threshold: 0.70
+  min_rr_ratio: 1.5               # Minimum reward:risk
+  # Stop-loss types per symbol
+  stop_loss:
+    type: atr                     # fixed_pips | atr | support_resistance
+    atr_multiplier: 2.0
+    fixed_pips: 30
+  take_profit:
+    type: rr                      # rr | atr | resistance
+    rr_ratio: 2.0
+    atr_multiplier: 3.0
+  trailing_stop:
+    enabled: true
+    activation_rr: 1.0            # Activate at 1:1 R:R
+    trail_atr_multiplier: 1.5
+
+# ─── Signal Generation ───────────────────────────────────────────────────────
+signals:
+  min_confidence: 0.62            # Min model probability to trade
+  confirmation_required: true     # Require technical confirmation
+  confluence_min: 2               # Min confluent signals
+  # Filters
+  filters:
+    news_filter: true             # Avoid trading around high-impact news
+    session_filter: true          # London/NY session preferred
+    trend_filter: true            # Trade in direction of higher-TF trend
+    volatility_filter: true       # Skip if ATR too low/high
+    spread_filter: true
+    max_spread_pips: 5.0
+
+# ─── Live Trading ─────────────────────────────────────────────────────────────
+trading:
+  mode: paper                     # paper | live
+  magic_number: 20260410
+  order_comment: "MT5_AI_Bot"
+  check_interval_seconds: 15
+  max_retries: 3
+  retry_delay_seconds: 2
+
+# ─── Retraining ──────────────────────────────────────────────────────────────
+retraining:
+  enabled: true
+  schedule: weekly                # daily | weekly | monthly
+  min_new_samples: 500            # Retrain only with enough new data
+  performance_threshold: 0.48     # Retrain if win-rate drops below this
+  full_retrain_monthly: true      # Full retrain every month
+  incremental_epochs: 20          # Epochs for incremental updates
+
+# ─── Logging ─────────────────────────────────────────────────────────────────
+logging:
+  level: INFO                     # DEBUG | INFO | WARNING | ERROR
+  log_dir: logs/
+  rotation: daily
+  retention_days: 90
+  trade_log: true
+  performance_log: true
